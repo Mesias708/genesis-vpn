@@ -1,9 +1,4 @@
-const VpnPlugin = (window.Capacitor && window.Capacitor.registerPlugin)
-  ? window.Capacitor.registerPlugin('VpnPlugin')
-  : {
-      connect: async () => ({ connected: true }),
-      disconnect: async () => ({ connected: false })
-    };
+const VpnPlugin = window.Capacitor.registerPlugin('VpnPlugin');
 
 const servers = [
   { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
