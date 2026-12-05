@@ -1,276 +1,160 @@
-const VpnPlugin = (window.Capacitor && window.Capacitor.registerPlugin)
-  ? window.Capacitor.registerPlugin('VpnPlugin')
-  : {
-      connect: async () => ({ connected: true }),
-      disconnect: async () => ({ connected: false })
-    };
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Genesis VPN - Cliente</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+</head>
+<body>
 
-const servers = [
-  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
-  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90' },
-  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201' },
-  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15' }
-];
-
-let selectedServer = servers[0];
-let isConnected = false;
-let isConnecting = false;
-let remainingSeconds = 7200; // 02:00:00
-let timerInterval = null;
-let speedInterval = null;
-
-document.addEventListener('DOMContentLoaded', () => {
-  // Ocultar splash-screen
-  setTimeout(() => {
-    const splash = document.getElementById('splash-screen');
-    if (splash) {
-      splash.style.opacity = '0';
-      splash.style.visibility = 'hidden';
-      setTimeout(() => splash.remove(), 400);
-    }
-  }, 1500);
-
-  // Botón central de encendido
-  const btnConnect = document.getElementById('btn-connect');
-  if (btnConnect) btnConnect.addEventListener('click', toggleConnection);
-
-  // Selector de servidores (abrir y cerrar modal)
-  const openModalBtn = document.getElementById('open-server-modal');
-  const closeModalBtn = document.getElementById('close-server-modal');
-  if (openModalBtn) openModalBtn.addEventListener('click', openServerModal);
-  if (closeModalBtn) closeModalBtn.addEventListener('click', closeServerModal);
-
-  // Pestañas Conexión / Registros (Logs)
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targetTab = btn.getAttribute('data-tab');
-      switchTab(targetTab, btn);
-    });
-  });
-
-  // Botón +2 Horas
-  const btnAddTime = document.getElementById('btn-add-time');
-  if (btnAddTime) btnAddTime.addEventListener('click', addExtraTime);
-
-  // Menú lateral (Drawer)
-  const btnMenu = document.getElementById('btn-menu');
-  const drawerOverlay = document.getElementById('drawer-overlay');
-  if (btnMenu) btnMenu.addEventListener('click', toggleDrawer);
-  if (drawerOverlay) drawerOverlay.addEventListener('click', toggleDrawer);
-
-  // Opciones internas del menú lateral y barra superior
-  const btnSync = document.getElementById('btn-sync');
-  const btnUpdateServers = document.getElementById('btn-update-servers');
-  const btnClearLogs = document.getElementById('btn-clear-logs');
-  const btnCopyLogs = document.getElementById('btn-copy-logs');
-  const btnShareWifi = document.getElementById('btn-share-wifi');
-
-  if (btnSync) btnSync.addEventListener('click', refreshServers);
-  if (btnUpdateServers) btnUpdateServers.addEventListener('click', () => {
-    toggleDrawer();
-    refreshServers();
-  });
-  if (btnClearLogs) btnClearLogs.addEventListener('click', () => {
-    clearLogs();
-    toggleDrawer();
-    showToast('Registros limpiados');
-  });
-  if (btnCopyLogs) btnCopyLogs.addEventListener('click', copyLogs);
-  if (btnShareWifi) btnShareWifi.addEventListener('click', () => {
-    toggleDrawer();
-    showToast('Proxy Hotspot activo en puerto 8080');
-    addLog('Modo compartir conexión (Hotspot Proxy) activado.', 'info');
-  });
-
-  renderServers();
-  updateTimerDisplay();
-
-  const virtualIp = document.getElementById('virtual-ip');
-  if (virtualIp) virtualIp.textContent = 'IP Local: Lista • Sin protección';
-
-  // Cambiar texto residual DoomNet a Genesis si existe
-  const firstLog = document.querySelector('#logs-console .log-line.info');
-  if (firstLog) firstLog.textContent = '[Sistema] Cliente Genesis VPN inicializado.';
-});
-
-function switchTab(tabId, activeBtn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-
-  if (activeBtn) activeBtn.classList.add('active');
-  const targetView = document.getElementById(tabId);
-  if (targetView) targetView.classList.add('active');
-}
-
-function openServerModal() {
-  if (isConnected || isConnecting) {
-    showToast('Desconecta la VPN antes de cambiar de servidor');
-    return;
-  }
-  const modal = document.getElementById('server-modal');
-  if (modal) modal.classList.add('open');
-}
-
-function closeServerModal() {
-  const modal = document.getElementById('server-modal');
-  if (modal) modal.classList.remove('open');
-}
-
-function renderServers() {
-  const list = document.getElementById('server-list');
-  if (!list) return;
-  list.innerHTML = servers.map(srv => `
-    <div class="server-item ${srv.id === selectedServer.id ? 'selected' : ''}" onclick="selectServer('${srv.id}')">
-      <span style="font-size:1.6rem">${srv.flag}</span>
-      <div style="flex:1">
-        <strong style="display:block;font-size:0.9rem">${srv.name}</strong>
-        <span style="font-size:0.75rem;color:var(--text-muted)">IP: ${srv.ip}</span>
-      </div>
-      <span class="ping-badge">${srv.ping}</span>
+  <!-- PANTALLA DE CARGA (SPLASH) -->
+  <div id="splash-screen" class="splash">
+    <div class="splash-logo">
+      <i class="ri-shield-flash-line"></i>
     </div>
-  `).join('');
-}
+    <h2>Genesis <span>VPN</span></h2>
+    <p id="splash-status">Sincronizando servidores...</p>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
 
-function selectServer(id) {
-  selectedServer = servers.find(s => s.id === id) || servers[0];
-  document.getElementById('current-flag').textContent = selectedServer.flag;
-  document.getElementById('current-server-name').textContent = selectedServer.name;
-  document.getElementById('current-ping').textContent = selectedServer.ping;
-  renderServers();
-  closeServerModal();
-  addLog(`Servidor seleccionado: ${selectedServer.name}`, 'info');
-}
+  <!-- MENÚ LATERAL (DRAWER) -->
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+  <aside id="side-drawer" class="drawer">
+    <div class="drawer-header">
+      <div class="brand-badge"><i class="ri-shield-keyhole-fill"></i></div>
+      <div>
+        <h3>Genesis VPN</h3>
+        <small>Configuración v1.0.4</small>
+      </div>
+    </div>
+    <ul class="drawer-menu">
+      <li id="btn-share-wifi"><i class="ri-hotspot-line"></i> Compartir VPN (Hotspot)</li>
+      <li>
+        <i class="ri-global-line"></i> DNS Personalizado
+        <select id="dns-select" class="mini-select">
+          <option value="1.1.1.1">Cloudflare (1.1.1.1)</option>
+          <option value="8.8.8.8">Google (8.8.8.8)</option>
+          <option value="9.9.9.9">Quad9 (9.9.9.9)</option>
+        </select>
+      </li>
+      <li id="btn-update-servers"><i class="ri-refresh-line"></i> Buscar actualizaciones</li>
+      <li id="btn-clear-logs"><i class="ri-delete-bin-6-line"></i> Limpiar registros (Logs)</li>
+      <li><i class="ri-telegram-fill"></i> Canal Oficial Telegram</li>
+    </ul>
+    <div class="drawer-footer">
+      <small>Estado del motor: Xray / SSH Tunnel</small>
+    </div>
+  </aside>
 
-async function toggleConnection() {
-  if (isConnecting) return;
+  <!-- CONTENEDOR PRINCIPAL DE LA APP -->
+  <div class="app-container">
+    <header class="topbar">
+      <button id="btn-menu" class="icon-btn" title="Menú"><i class="ri-menu-2-line"></i></button>
+      <div class="app-title">Genesis <span>VPN</span></div>
+      <div class="topbar-actions">
+        <button id="btn-sync" class="icon-btn" title="Actualizar Servidores"><i class="ri-loop-right-line"></i></button>
+      </div>
+    </header>
 
-  const btnConnect = document.getElementById('btn-connect');
-  const statusText = document.getElementById('connection-status');
-  const virtualIp = document.getElementById('virtual-ip');
-  const pulseRing = document.getElementById('pulse-ring');
-  const payload = document.getElementById('payload-select')?.value || 'WSS_DIRECT';
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="home-view"><i class="ri-radar-line"></i> Conexión</button>
+      <button class="tab-btn" data-tab="logs-view"><i class="ri-terminal-box-line"></i> Registros (Logs)</button>
+    </nav>
 
-  if (!isConnected) {
-    isConnecting = true;
-    btnConnect.className = 'power-btn connecting';
-    statusText.textContent = 'CONECTANDO...';
-    statusText.style.color = '#fbbf24';
-    addLog(`Iniciando túnel [${payload}] hacia ${selectedServer.name}...`, 'warn');
+    <main id="home-view" class="view active">
+      <div class="selectors-card">
+        <div class="selector-group" id="open-server-modal">
+          <div class="selector-icon" id="current-flag">🇦🇷</div>
+          <div class="selector-info">
+            <span class="label">SERVIDOR SELECCIONADO</span>
+            <strong id="current-server-name">Argentina - Buenos Aires 01</strong>
+          </div>
+          <div class="ping-badge" id="current-ping">38 ms</div>
+          <i class="ri-arrow-down-s-line arrow"></i>
+        </div>
 
-    try {
-      const res = await VpnPlugin.connect();
-      if (res && res.connected) {
-        isConnected = true;
-        isConnecting = false;
-        btnConnect.className = 'power-btn connected';
-        pulseRing.classList.add('active');
-        statusText.textContent = 'CONECTADO Y PROTEGIDO';
-        statusText.style.color = '#00e5ff';
-        virtualIp.textContent = `IP Virtual: ${selectedServer.ip} • Túnel Activo`;
-        addLog('Interfaz TUN establecida. Tráfico cifrado activo.', 'success');
-        startCounters();
-      }
-    } catch (err) {
-      isConnecting = false;
-      btnConnect.className = 'power-btn disconnected';
-      statusText.textContent = 'DESCONECTADO';
-      statusText.style.color = '#ff1744';
-      addLog(`Error al conectar: ${err.message || err}`, 'error');
-      showToast('Permiso VPN rechazado o error de servicio');
-    }
-  } else {
-    try {
-      await VpnPlugin.disconnect();
-    } catch (e) {}
-    isConnected = false;
-    btnConnect.className = 'power-btn disconnected';
-    pulseRing.classList.remove('active');
-    statusText.textContent = 'DESCONECTADO';
-    statusText.style.color = '#ff1744';
-    virtualIp.textContent = 'IP Local: Lista • Sin protección';
-    addLog('Túnel VPN cerrado por el usuario.', 'warn');
-    stopCounters();
-  }
-}
+        <div class="divider"></div>
 
-function startCounters() {
-  timerInterval = setInterval(() => {
-    if (remainingSeconds > 0) {
-      remainingSeconds--;
-      updateTimerDisplay();
-    } else {
-      toggleConnection();
-      showToast('Tiempo agotado. Agrega más tiempo para continuar.');
-    }
-  }, 1000);
+        <div class="selector-group">
+          <div class="selector-icon payload-icon"><i class="ri-flashlight-fill"></i></div>
+          <div class="selector-info">
+            <span class="label">MÉTODO / OPERADORA (PAYLOAD)</span>
+            <select id="payload-select" class="payload-dropdown">
+              <option value="WSS_DIRECT">[WSS] Direct WebSocket TLS 443</option>
+              <option value="SSL_SNI">[SSL] SNI Cloudfront Bypass</option>
+              <option value="SSH_HTTP">[SSH] HTTP Custom Payload</option>
+              <option value="SLOW_DNS">[DNS] SlowDNS Tunnel (Emergencia)</option>
+            </select>
+          </div>
+        </div>
+      </div>
 
-  speedInterval = setInterval(() => {
-    const down = (Math.random() * 480 + 45).toFixed(1);
-    const up = (Math.random() * 140 + 15).toFixed(1);
-    document.getElementById('speed-down').textContent = `${down} KB/s`;
-    document.getElementById('speed-up').textContent = `${up} KB/s`;
-  }, 1200);
-}
+      <div class="power-section">
+        <div class="pulse-ring" id="pulse-ring"></div>
+        <button id="btn-connect" class="power-btn disconnected">
+          <i class="ri-shut-down-line"></i>
+        </button>
+        <div class="status-text" id="connection-status">DESCONECTADO</div>
+        <div class="ip-text" id="virtual-ip">IP Local: Detectando...</div>
+      </div>
 
-function stopCounters() {
-  clearInterval(timerInterval);
-  clearInterval(speedInterval);
-  document.getElementById('speed-down').textContent = '0.0 KB/s';
-  document.getElementById('speed-up').textContent = '0.0 KB/s';
-}
+      <div class="timer-card">
+        <div>
+          <span class="label">TIEMPO RESTANTE</span>
+          <div class="timer-display" id="timer-display">02:00:00</div>
+        </div>
+        <button id="btn-add-time" class="add-time-btn">
+          <i class="ri-vidicon-line"></i> +2 Horas
+        </button>
+      </div>
 
-function updateTimerDisplay() {
-  const hrs = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
-  const mins = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
-  const secs = String(remainingSeconds % 60).padStart(2, '0');
-  const el = document.getElementById('timer-display');
-  if (el) el.textContent = `${hrs}:${mins}:${secs}`;
-}
+      <div class="stats-grid">
+        <div class="stat-box">
+          <i class="ri-arrow-down-line download"></i>
+          <div>
+            <span class="label">BAJADA</span>
+            <strong id="speed-down">0.0 KB/s</strong>
+          </div>
+        </div>
+        <div class="stat-box">
+          <i class="ri-arrow-up-line upload"></i>
+          <div>
+            <span class="label">SUBIDA</span>
+            <strong id="speed-up">0.0 KB/s</strong>
+          </div>
+        </div>
+      </div>
+    </main>
 
-function addExtraTime() {
-  remainingSeconds += 7200;
-  updateTimerDisplay();
-  showToast('+2 horas agregadas a tu sesión');
-  addLog('Tiempo extendido (+02:00:00).', 'success');
-}
+    <section id="logs-view" class="view">
+      <div class="logs-header">
+        <span>Consola del Túnel VPN</span>
+        <button id="btn-copy-logs" class="mini-btn"><i class="ri-file-copy-line"></i> Copiar</button>
+      </div>
+      <div id="logs-console" class="logs-console">
+        <div class="log-line info">[Sistema] Cliente Genesis VPN inicializado.</div>
+        <div class="log-line">[Sistema] Listo para conectar.</div>
+      </div>
+    </section>
+  </div>
 
-function toggleDrawer() {
-  document.getElementById('side-drawer')?.classList.toggle('open');
-  document.getElementById('drawer-overlay')?.classList.toggle('open');
-}
+  <!-- MODAL SELECTOR DE SERVIDORES -->
+  <div id="server-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Elegir Servidor</h3>
+        <button id="close-server-modal" class="icon-btn"><i class="ri-close-line"></i></button>
+      </div>
+      <div id="server-list" class="server-list"></div>
+    </div>
+  </div>
 
-function refreshServers() {
-  showToast('Lista de servidores actualizada');
-  addLog('Latencia de servidores verificada.', 'info');
-}
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast" class="toast">Mensaje</div>
 
-function addLog(msg, type = '') {
-  const consoleEl = document.getElementById('logs-console');
-  if (!consoleEl) return;
-  const time = new Date().toLocaleTimeString();
-  const line = document.createElement('div');
-  line.className = `log-line ${type}`;
-  line.textContent = `[${time}] ${msg}`;
-  consoleEl.appendChild(line);
-  consoleEl.scrollTop = consoleEl.scrollHeight;
-}
-
-function clearLogs() {
-  const consoleEl = document.getElementById('logs-console');
-  if (consoleEl) consoleEl.innerHTML = '';
-}
-
-function copyLogs() {
-  const consoleEl = document.getElementById('logs-console');
-  if (!consoleEl) return;
-  navigator.clipboard?.writeText(consoleEl.innerText);
-  showToast('Registros copiados al portapapeles');
-}
-
-function showToast(text) {
-  const toast = document.getElementById('toast');
-  if (!toast) return;
-  toast.textContent = text;
-  toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2800);
-}
+  <script src="capacitor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
