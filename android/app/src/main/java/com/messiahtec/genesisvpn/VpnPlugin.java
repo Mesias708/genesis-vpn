@@ -24,9 +24,29 @@ public class VpnPlugin extends Plugin {
         String sni = call.getString("sni", host);
         String path = call.getString("path", "/ws");
 
+        // Detecta automáticamente si el puerto 10004 va sin TLS o si usa TLS (443 / 10002)
+        String securityBlock = (port == 10004 || port == 80 || port == 8080)
+            ? "\"security\":\"none\","
+            : "\"security\":\"tls\",\"tlsSettings\":{\"serverName\":\"" + sni + "\",\"allowInsecure\":true},";
+
         pendingConfigJson = "{"
-            + "\"inbounds\":[{\"port\":10808,\"listen\":\"127.0.0.1\",\"protocol\":\"socks\",\"settings\":{\"udp\":true}}],"
-            + "\"outbounds\":[{\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"" + host + "\",\"port\":" + port + ",\"users\":[{\"id\":\"" + uuid + "\",\"encryption\":\"none\"}]}]},\"streamSettings\":{\"network\":\"ws\",\"security\":\"tls\",\"tlsSettings\":{\"serverName\":\"" + sni + "\",\"allowInsecure\":true},\"wsSettings\":{\"path\":\"" + path + "\",\"headers\":{\"Host\":\"" + sni + "\"}}}}]"
+            + "\"log\":{\"loglevel\":\"warning\"},"
+            + "\"inbounds\":[{"
+            +   "\"tag\":\"tun-in\","
+            +   "\"port\":0,"
+            +   "\"protocol\":\"tun\","
+            +   "\"settings\":{\"mtu\":1500}"
+            + "}],"
+            + "\"outbounds\":[{"
+            +   "\"tag\":\"proxy\","
+            +   "\"protocol\":\"vless\","
+            +   "\"settings\":{\"vnext\":[{\"address\":\"" + host + "\",\"port\":" + port + ",\"users\":[{\"id\":\"" + uuid + "\",\"encryption\":\"none\"}]}]},"
+            +   "\"streamSettings\":{"
+            +     "\"network\":\"ws\","
+            +     securityBlock
+            +     "\"wsSettings\":{\"path\":\"" + path + "\",\"headers\":{\"Host\":\"" + sni + "\"}}"
+            +   "}"
+            + "}]"
             + "}";
 
         Intent intent = VpnService.prepare(getContext());

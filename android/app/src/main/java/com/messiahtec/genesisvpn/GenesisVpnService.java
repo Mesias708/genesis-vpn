@@ -19,7 +19,6 @@ public class GenesisVpnService extends VpnService {
     public void onCreate() {
         super.onCreate();
         try {
-            // Inicializa entorno Xray en la carpeta interna de la app
             Libv2ray.initCoreEnv(getFilesDir().getAbsolutePath(), "");
         } catch (Exception e) {
             Log.e(TAG, "Error iniciando entorno Xray: " + e.getMessage());
@@ -33,15 +32,15 @@ public class GenesisVpnService extends VpnService {
             return START_NOT_STICKY;
         }
 
-        String configJson = (intent != null) ? intent.getStringExtra("CONFIG_JSON") : "";
+        final String configJson = (intent != null) ? intent.getStringExtra("CONFIG_JSON") : "";
         if (configJson != null && !configJson.isEmpty()) {
             startVpn(configJson);
         }
         return START_STICKY;
     }
 
-    private void startVpn(String configJson) {
-        stopVpn();
+    private void startVpn(final String configJson) {
+        cleanupVpn();
 
         try {
             Builder builder = new Builder();
@@ -52,7 +51,6 @@ public class GenesisVpnService extends VpnService {
             builder.addDnsServer("1.1.1.1");
             builder.addDnsServer("8.8.8.8");
 
-            // Excluir la propia app para evitar bucles infinitos en el túnel
             try {
                 builder.addDisallowedApplication(getPackageName());
             } catch (Exception ignored) {}
@@ -63,7 +61,8 @@ public class GenesisVpnService extends VpnService {
 
             vpnInterface = builder.establish();
             if (vpnInterface == null) {
-                Log.e(TAG, "No se pudo establecer la interfaz TUN");
+                Log.e(TAG, "No se pudo establecer la interfaz TUN (falta permiso VPN)");
+                stopSelf();
                 return;
             }
 
@@ -72,6 +71,7 @@ public class GenesisVpnService extends VpnService {
             coreController = Libv2ray.newCoreController(new CoreCallbackHandler() {
                 @Override
                 public long onEmitStatus(long l, String s) {
+                    Log.d(TAG, "Xray status: " + s);
                     return 0;
                 }
 
@@ -87,9 +87,15 @@ public class GenesisVpnService extends VpnService {
                 }
             });
 
-            // Arranca el núcleo Xray enlazado al descriptor TUN de Android
-            coreController.startLoop(configJson, tunFd);
-            Log.i(TAG, "Túnel Xray activo en FD: " + tunFd);
+            new Thread(() -> {
+                try {
+                    coreController.startLoop(configJson, tunFd);
+                    Log.i(TAG, "Túnel Xray activo en FD: " + tunFd);
+                } catch (Exception e) {
+                    Log.e(TAG, "Fallo startLoop Xray: " + e.getMessage());
+                    stopVpn();
+                }
+            }).start();
 
         } catch (Exception e) {
             Log.e(TAG, "Error al iniciar túnel Xray: " + e.getMessage());
@@ -97,7 +103,7 @@ public class GenesisVpnService extends VpnService {
         }
     }
 
-    private void stopVpn() {
+    private void cleanupVpn() {
         try {
             if (coreController != null) {
                 if (coreController.getIsRunning()) {
@@ -117,13 +123,16 @@ public class GenesisVpnService extends VpnService {
         } catch (Exception e) {
             Log.e(TAG, "Error cerrando TUN: " + e.getMessage());
         }
+    }
 
+    private void stopVpn() {
+        cleanupVpn();
         stopSelf();
     }
 
     @Override
     public void onDestroy() {
-        stopVpn();
+        cleanupVpn();
         super.onDestroy();
     }
 }

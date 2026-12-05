@@ -24,7 +24,7 @@ const servers = [
     flag: '🇦🇷',
     ping: '71 ms',
     ip: 'ar1.vpnjantit.com',
-    port: 10002,
+    port: 10004,
     uuid: '49fb9c66-f0ce-11f1-a3b8-5254f8824680',
     sni: 'ar1.vpnjantit.com',
     path: '/vpnjantit'
