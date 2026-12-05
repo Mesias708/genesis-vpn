@@ -18,10 +18,17 @@ function getVpnPlugin() {
 }
 
 const servers = [
-  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
-  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
-  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
-  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' }
+  {
+    id: 'ar1',
+    name: 'Argentina - Buenos Aires 01',
+    flag: '🇦🇷',
+    ping: '71 ms',
+    ip: 'ar1.vpnjantit.com',
+    port: 10002,
+    uuid: '49fb9c66-f0ce-11f1-a3b8-5254f8824680',
+    sni: 'ar1.vpnjantit.com',
+    path: '/vpnjantit'
+  }
 ];
 
 let selectedServer = servers[0];
