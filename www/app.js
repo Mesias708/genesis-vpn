@@ -5,9 +5,15 @@ setTimeout(() => {
 }, 1500);
 
 function getVpnPlugin() {
-  if (window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
-    return window.Capacitor.registerPlugin('VpnPlugin');
+  if (window.Capacitor) {
+    if (typeof window.Capacitor.registerPlugin === 'function') {
+      return window.Capacitor.registerPlugin('VpnPlugin');
+    }
+    if (window.Capacitor.Plugins && window.Capacitor.Plugins.VpnPlugin) {
+      return window.Capacitor.Plugins.VpnPlugin;
+    }
   }
+  addLog(`Debug Capacitor: window.Capacitor = ${typeof window.Capacitor}`, 'warn');
   return null;
 }
 
