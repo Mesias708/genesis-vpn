@@ -168,7 +168,19 @@
 
   <!-- TOAST DE NOTIFICACIONES -->
   <div id="toast" class="toast">Mensaje</div>
-  <script src="capacitor.js"></script>
-  <script src="app.js"></script>
+  <script>
+    
+  // Forzar salida del splash screen tras 1.5 segundos
+  setTimeout(() => {
+    const splash = document.getElementById('splashScreen') || document.querySelector('.splash');
+    if (splash) {
+      splash.style.opacity = '0';
+      splash.style.visibility = 'hidden';
+      setTimeout(() => splash.remove(), 400);
+    }
+  }, 1500);
+</script>
+<script src="capacitor.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
