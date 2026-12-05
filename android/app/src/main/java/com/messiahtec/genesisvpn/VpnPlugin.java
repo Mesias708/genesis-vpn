@@ -14,8 +14,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "VpnPlugin")
 public class VpnPlugin extends Plugin {
 
+    private String pendingConfigJson = "";
+
     @PluginMethod
     public void connect(PluginCall call) {
+        String host = call.getString("host", "");
+        int port = call.getInt("port", 443);
+        String uuid = call.getString("uuid", "");
+        String sni = call.getString("sni", host);
+        String path = call.getString("path", "/ws");
+
+        pendingConfigJson = "{"
+            + "\"inbounds\":[{\"port\":10808,\"listen\":\"127.0.0.1\",\"protocol\":\"socks\",\"settings\":{\"udp\":true}}],"
+            + "\"outbounds\":[{\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"" + host + "\",\"port\":" + port + ",\"users\":[{\"id\":\"" + uuid + "\",\"encryption\":\"none\"}]}]},\"streamSettings\":{\"network\":\"ws\",\"security\":\"tls\",\"tlsSettings\":{\"serverName\":\"" + sni + "\",\"allowInsecure\":true},\"wsSettings\":{\"path\":\"" + path + "\",\"headers\":{\"Host\":\"" + sni + "\"}}}}]"
+            + "}";
+
         Intent intent = VpnService.prepare(getContext());
         if (intent != null) {
             startActivityForResult(call, intent, "vpnPermissionResult");
@@ -52,6 +65,8 @@ public class VpnPlugin extends Plugin {
 
     private void startVpnService() {
         Intent intent = new Intent(getContext(), GenesisVpnService.class);
+        intent.setAction("CONNECT");
+        intent.putExtra("CONFIG_JSON", pendingConfigJson);
         getContext().startService(intent);
     }
 }

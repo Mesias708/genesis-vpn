@@ -18,10 +18,10 @@ function getVpnPlugin() {
 }
 
 const servers = [
-  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
-  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90' },
-  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201' },
-  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15' }
+  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
+  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
+  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' },
+  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15', port: 443, uuid: '00000000-0000-0000-0000-000000000000', sni: 'tu-dominio.com', path: '/ws' }
 ];
 
 let selectedServer = servers[0];
@@ -165,7 +165,14 @@ async function toggleConnection() {
     addLog(`Iniciando túnel [${payload}] hacia ${selectedServer.name}...`, 'warn');
 
     try {
-      const res = await vpn.connect();
+      const res = await vpn.connect({
+  host: selectedServer.ip,
+  port: selectedServer.port,
+  uuid: selectedServer.uuid,
+  sni: selectedServer.sni,
+  path: selectedServer.path,
+  payload: payload
+});
       if (res && res.connected) {
         isConnected = true;
         isConnecting = false;
