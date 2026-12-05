@@ -11,21 +11,16 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-@CapacitorPlugin(name = "GenesisVpn")
+@CapacitorPlugin(name = "VpnPlugin")
 public class VpnPlugin extends Plugin {
 
     @PluginMethod
     public void connect(PluginCall call) {
-        String dns = call.getString("dns", "1.1.1.1");
         Intent intent = VpnService.prepare(getContext());
-
         if (intent != null) {
-            // El usuario aún no dio permiso VPN: abrimos el diálogo oficial de Android
-            saveCall(call);
             startActivityForResult(call, intent, "vpnPermissionResult");
         } else {
-            // Ya tiene permiso: arrancamos el servicio directamente
-            startService(dns);
+            startVpnService();
             JSObject ret = new JSObject();
             ret.put("connected", true);
             call.resolve(ret);
@@ -36,8 +31,7 @@ public class VpnPlugin extends Plugin {
     private void vpnPermissionResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
         if (result.getResultCode() == Activity.RESULT_OK) {
-            String dns = call.getString("dns", "1.1.1.1");
-            startService(dns);
+            startVpnService();
             JSObject ret = new JSObject();
             ret.put("connected", true);
             call.resolve(ret);
@@ -49,16 +43,15 @@ public class VpnPlugin extends Plugin {
     @PluginMethod
     public void disconnect(PluginCall call) {
         Intent intent = new Intent(getContext(), GenesisVpnService.class);
-        intent.setAction("STOP");
+        intent.setAction("DISCONNECT");
         getContext().startService(intent);
         JSObject ret = new JSObject();
-        ret.put("disconnected", true);
+        ret.put("connected", false);
         call.resolve(ret);
     }
 
-    private void startService(String dns) {
+    private void startVpnService() {
         Intent intent = new Intent(getContext(), GenesisVpnService.class);
-        intent.putExtra("dns", dns);
         getContext().startService(intent);
     }
 }

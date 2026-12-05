@@ -10,35 +10,37 @@ public class GenesisVpnService extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && "STOP".equals(intent.getAction())) {
+        if (intent != null && "DISCONNECT".equals(intent.getAction())) {
             stopVpn();
             return START_NOT_STICKY;
         }
-        String dns = (intent != null && intent.hasExtra("dns")) ? intent.getStringExtra("dns") : "1.1.1.1";
-        startVpn(dns);
+        startVpn();
         return START_STICKY;
     }
 
-    private void startVpn(String dnsServer) {
+    private void startVpn() {
         if (vpnInterface != null) return;
         Builder builder = new Builder();
         builder.setSession("Genesis VPN")
                .addAddress("10.0.0.2", 24)
-               .addDnsServer(dnsServer)
+               .addDnsServer("1.1.1.1")
                .addRoute("0.0.0.0", 0);
-
         vpnInterface = builder.establish();
     }
 
     private void stopVpn() {
-        try {
-            if (vpnInterface != null) {
+        if (vpnInterface != null) {
+            try {
                 vpnInterface.close();
-                vpnInterface = null;
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
+            } catch (IOException ignored) {}
+            vpnInterface = null;
         }
         stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        stopVpn();
+        super.onDestroy();
     }
 }
