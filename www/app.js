@@ -1,18 +1,15 @@
-const VpnPlugin = window.Capacitor.registerPlugin('VpnPlugin');
+// 1. Ocultar splash screen pase lo que pase tras 1.5s
+setTimeout(() => {
+  const splash = document.getElementById('splash-screen');
+  if (splash) splash.remove();
+}, 1500);
 
-const servers = [
-  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
-  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90' },
-  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201' },
-  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15' }
-];
-
-let selectedServer = servers[0];
-let isConnected = false;
-let isConnecting = false;
-let remainingSeconds = 7200;
-let timerInterval = null;
-let speedInterval = null;
+function getVpnPlugin() {
+  if (window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
+    return window.Capacitor.registerPlugin('VpnPlugin');
+  }
+  return null;
+}
 
 // Eliminar splash screen por completo tras 1.5s
 setTimeout(() => {
@@ -157,6 +154,13 @@ async function toggleConnection() {
   const virtualIp = document.getElementById('virtual-ip');
   const pulseRing = document.getElementById('pulse-ring');
   const payload = document.getElementById('payload-select')?.value || 'WSS_DIRECT';
+  const vpn = getVpnPlugin();
+
+  if (!vpn) {
+    addLog('Error crítico: Puente Capacitor no disponible.', 'error');
+    showToast('Error: Puente nativo no detectado');
+    return;
+  }
 
   if (!isConnected) {
     isConnecting = true;
@@ -166,7 +170,7 @@ async function toggleConnection() {
     addLog(`Iniciando túnel [${payload}] hacia ${selectedServer.name}...`, 'warn');
 
     try {
-      const res = await VpnPlugin.connect();
+      const res = await vpn.connect();
       if (res && res.connected) {
         isConnected = true;
         isConnecting = false;
@@ -183,12 +187,12 @@ async function toggleConnection() {
       btnConnect.className = 'power-btn disconnected';
       statusText.textContent = 'DESCONECTADO';
       statusText.style.color = '#ff1744';
-      addLog(`Error al conectar: ${err.message || err}`, 'error');
-      showToast('Permiso VPN rechazado o error de servicio');
+      addLog(`Error nativo: ${err.message || err}`, 'error');
+      showToast('Error o permiso VPN rechazado');
     }
   } else {
     try {
-      await VpnPlugin.disconnect();
+      await vpn.disconnect();
     } catch (e) {}
     isConnected = false;
     btnConnect.className = 'power-btn disconnected';
