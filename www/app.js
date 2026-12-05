@@ -35,7 +35,7 @@ async function startConnection() {
       btnConnect.className = "power-btn connected";
       pulseRing.classList.add("active");
       statusText.textContent = "CONECTADO Y PROTEGIDO";
-      statusText.style.color = "var(--accent-green)";
+      statusText.style.color = "var(--brand-cyan)";
       virtualIp.textContent = `IP Túnel: ${state.selectedServer.ip} (${state.selectedServer.flag})`;
       addLog(`¡Túnel VPN establecido con éxito! Tráfico encriptado.`, "success");
       showToast("Conectado a " + state.selectedServer.name);
@@ -56,7 +56,7 @@ async function disconnectVPN() {
   btnConnect.className = "power-btn disconnected";
   pulseRing.classList.remove("active");
   statusText.textContent = "DESCONECTADO";
-  statusText.style.color = "var(--text-main)";
+  statusText.style.color = "var(--brand-main)";
   virtualIp.textContent = "IP Local: 192.168.1.45 (Sin proteger)";
   document.getElementById("speed-down").textContent = "0.0 KB/s";
   document.getElementById("speed-up").textContent = "0.0 KB/s";
