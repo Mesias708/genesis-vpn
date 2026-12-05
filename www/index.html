@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Genesis VPN - Cliente</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Iconos RemixIcon ligeros -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- PANTALLA DE CARGA (SPLASH) -->
+  <div id="splash-screen" class="splash">
+    <div class="splash-logo">
+      <i class="ri-shield-flash-line"></i>
+    </div>
+    <h2>Genesis <span>VPN</span></h2>
+    <p id="splash-status">Sincronizando servidores...</p>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+
+  <!-- MENÚ LATERAL (DRAWER) -->
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+  <aside id="side-drawer" class="drawer">
+    <div class="drawer-header">
+      <div class="brand-badge"><i class="ri-shield-keyhole-fill"></i></div>
+      <div>
+        <h3>Genesis VPN</h3>
+        <small>Configuración v1.0.4</small>
+      </div>
+    </div>
+    <ul class="drawer-menu">
+      <li id="btn-share-wifi"><i class="ri-hotspot-line"></i> Compartir VPN (Hotspot)</li>
+      <li>
+        <i class="ri-global-line"></i> DNS Personalizado
+        <select id="dns-select" class="mini-select">
+          <option value="1.1.1.1">Cloudflare (1.1.1.1)</option>
+          <option value="8.8.8.8">Google (8.8.8.8)</option>
+          <option value="9.9.9.9">Quad9 (9.9.9.9)</option>
+        </select>
+      </li>
+      <li id="btn-update-servers"><i class="ri-refresh-line"></i> Buscar actualizaciones</li>
+      <li id="btn-clear-logs"><i class="ri-delete-bin-6-line"></i> Limpiar registros (Logs)</li>
+      <li><i class="ri-telegram-fill"></i> Canal Oficial Telegram</li>
+    </ul>
+    <div class="drawer-footer">
+      <small>Estado del motor: Xray / SSH Tunnel</small>
+    </div>
+  </aside>
+
+  <!-- CONTENEDOR PRINCIPAL DE LA APP -->
+  <div class="app-container">
+    
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar">
+      <button id="btn-menu" class="icon-btn" title="Menú"><i class="ri-menu-2-line"></i></button>
+      <div class="app-title">Genesis <span>VPN</span></div>
+      <div class="topbar-actions">
+        <button id="btn-sync" class="icon-btn" title="Actualizar Servidores"><i class="ri-loop-right-line"></i></button>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS (INICIO / LOGS) -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="home-view"><i class="ri-radar-line"></i> Conexión</button>
+      <button class="tab-btn" data-tab="logs-view"><i class="ri-terminal-box-line"></i> Registros (Logs)</button>
+    </nav>
+
+    <!-- VISTA 1: INICIO / CONEXIÓN -->
+    <main id="home-view" class="view active">
+      
+      <!-- SELECTORES DE SERVIDOR Y PAYLOAD -->
+      <div class="selectors-card">
+        <div class="selector-group" id="open-server-modal">
+          <div class="selector-icon" id="current-flag">🇦🇷</div>
+          <div class="selector-info">
+            <span class="label">SERVIDOR SELECCIONADO</span>
+            <strong id="current-server-name">Argentina - Buenos Aires 01</strong>
+          </div>
+          <div class="ping-badge" id="current-ping">38 ms</div>
+          <i class="ri-arrow-down-s-line arrow"></i>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="selector-group">
+          <div class="selector-icon payload-icon"><i class="ri-flashlight-fill"></i></div>
+          <div class="selector-info">
+            <span class="label">MÉTODO / OPERADORA (PAYLOAD)</span>
+            <select id="payload-select" class="payload-dropdown">
+              <option value="WSS_DIRECT">[WSS] Direct WebSocket TLS 443</option>
+              <option value="SSL_SNI">[SSL] SNI Cloudfront Bypass</option>
+              <option value="SSH_HTTP">[SSH] HTTP Custom Payload</option>
+              <option value="SLOW_DNS">[DNS] SlowDNS Tunnel (Emergencia)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTÓN CENTRAL DE CONEXIÓN -->
+      <div class="power-section">
+        <div class="pulse-ring" id="pulse-ring"></div>
+        <button id="btn-connect" class="power-btn disconnected">
+          <i class="ri-shut-down-line"></i>
+        </button>
+        <div class="status-text" id="connection-status">DESCONECTADO</div>
+        <div class="ip-text" id="virtual-ip">IP Local: Detectando...</div>
+      </div>
+
+      <!-- TEMPORIZADOR Y BOTÓN + TIEMPO -->
+      <div class="timer-card">
+        <div>
+          <span class="label">TIEMPO RESTANTE</span>
+          <div class="timer-display" id="timer-display">02:00:00</div>
+        </div>
+        <button id="btn-add-time" class="add-time-btn">
+          <i class="ri-vidicon-line"></i> +2 Horas
+        </button>
+      </div>
+
+      <!-- VELOCÍMETRO EN TIEMPO REAL -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <i class="ri-arrow-down-line download"></i>
+          <div>
+            <span class="label">BAJADA</span>
+            <strong id="speed-down">0.0 KB/s</strong>
+          </div>
+        </div>
+        <div class="stat-box">
+          <i class="ri-arrow-up-line upload"></i>
+          <div>
+            <span class="label">SUBIDA</span>
+            <strong id="speed-up">0.0 KB/s</strong>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- VISTA 2: CONSOLA DE LOGS -->
+    <section id="logs-view" class="view">
+      <div class="logs-header">
+        <span>Consola del Túnel VPN</span>
+        <button id="btn-copy-logs" class="mini-btn"><i class="ri-file-copy-line"></i> Copiar</button>
+      </div>
+      <div id="logs-console" class="logs-console">
+        <div class="log-line info">[Sistema] Cliente DoomNet VPN inicializado.</div>
+        <div class="log-line">[Sistema] Listo para conectar.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL SELECTOR DE SERVIDORES -->
+  <div id="server-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Elegir Servidor</h3>
+        <button id="close-server-modal" class="icon-btn"><i class="ri-close-line"></i></button>
+      </div>
+      <div id="server-list" class="server-list">
+        <!-- Se llena dinámicamente desde app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast" class="toast">Mensaje</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
