@@ -517,3 +517,26 @@ body {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
 }
+/* Respaldo de capas y visibilidad para modal, menú y splash */
+.splash[style*="hidden"] {
+  display: none !important;
+  pointer-events: none !important;
+}
+.drawer-overlay {
+  pointer-events: none;
+}
+.drawer-overlay.open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.drawer.open {
+  transform: translateX(0) !important;
+  left: 0 !important;
+}
+.modal.open {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}

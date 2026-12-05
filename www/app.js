@@ -6,10 +6,10 @@ const VpnPlugin = (window.Capacitor && window.Capacitor.registerPlugin)
     };
 
 const servers = [
-  { id: 'ar1', name: 'Argentina - Buenos Aires #1', flag: '🇦🇷', ping: '24 ms', ip: '190.210.44.12' },
-  { id: 'br1', name: 'Brasil - São Paulo #1', flag: '🇧🇷', ping: '48 ms', ip: '177.54.148.90' },
-  { id: 'us1', name: 'USA - Miami #1', flag: '🇺🇸', ping: '112 ms', ip: '104.21.68.201' },
-  { id: 'cl1', name: 'Chile - Santiago #1', flag: '🇨🇱', ping: '55 ms', ip: '200.73.112.15' }
+  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
+  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90' },
+  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201' },
+  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15' }
 ];
 
 let selectedServer = servers[0];
@@ -19,74 +19,99 @@ let remainingSeconds = 7200;
 let timerInterval = null;
 let speedInterval = null;
 
-function initGenesisApp() {
-  // Ocultar splash si sigue visible
-  const splash = document.getElementById('splashScreen') || document.querySelector('.splash');
-  if (splash) {
-    splash.style.opacity = '0';
-    splash.style.visibility = 'hidden';
-    setTimeout(() => splash.remove(), 400);
-  }
+// Eliminar splash screen por completo tras 1.5s
+setTimeout(() => {
+  const splash = document.getElementById('splash-screen');
+  if (splash) splash.remove();
+}, 1500);
 
-  // Enlazar botón principal de encendido por ID o clase
-  const powerBtn = document.getElementById('powerBtn') || document.querySelector('.power-btn');
-  if (powerBtn) {
-    powerBtn.onclick = (e) => {
-      e.preventDefault();
-      toggleConnection();
-    };
-  }
-
-  // Enlazar selector de servidor por ID o clase
-  const serverCard = document.getElementById('serverCard') || document.querySelector('.server-card') || document.querySelector('.selector-card');
-  if (serverCard) {
-    serverCard.onclick = (e) => {
-      e.preventDefault();
-      openServerModal();
-    };
-  }
-
-  // Enlazar botones de pestañas (Conexión / Logs)
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  if (tabBtns.length >= 2) {
-    tabBtns[0].onclick = () => switchTab('home');
-    tabBtns[1].onclick = () => switchTab('logs');
-  }
-
-  // Enlazar botón de agregar tiempo (+2h)
-  const addTimeBtn = document.getElementById('addTimeBtn') || document.querySelector('.add-time-btn');
-  if (addTimeBtn) {
-    addTimeBtn.onclick = (e) => {
-      e.preventDefault();
-      addExtraTime();
-    };
-  }
-
+window.addEventListener('DOMContentLoaded', () => {
   renderServers();
   updateTimerDisplay();
-  addLog('Núcleo Genesis VPN listo.', 'info');
-}
+  const virtualIp = document.getElementById('virtual-ip');
+  if (virtualIp) virtualIp.textContent = 'IP Local: Lista • Sin protección';
+  const firstLog = document.querySelector('#logs-console .log-line.info');
+  if (firstLog) firstLog.textContent = '[Sistema] Cliente Genesis VPN inicializado.';
+});
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(initGenesisApp, 1500));
-} else {
-  setTimeout(initGenesisApp, 1500);
-}
-
-function switchTab(tabName) {
-  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
-
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  if (tabName === 'home') {
-    if (tabBtns[0]) tabBtns[0].classList.add('active');
-    const home = document.getElementById('homeView');
-    if (home) home.classList.add('active');
-  } else {
-    if (tabBtns[1]) tabBtns[1].classList.add('active');
-    const logs = document.getElementById('logsView');
-    if (logs) logs.classList.add('active');
+// Delegación global: captura toques en cualquier botón o ícono interno
+document.addEventListener('click', (e) => {
+  // 1. Botón central de encendido
+  if (e.target.closest('#btn-connect')) {
+    toggleConnection();
+    return;
   }
+
+  // 2. Abrir modal de servidores
+  if (e.target.closest('#open-server-modal')) {
+    openServerModal();
+    return;
+  }
+
+  // 3. Cerrar modal de servidores
+  if (e.target.closest('#close-server-modal') || e.target.id === 'server-modal') {
+    closeServerModal();
+    return;
+  }
+
+  // 4. Pestañas Conexión / Registros
+  const tabBtn = e.target.closest('.tab-btn');
+  if (tabBtn) {
+    const targetTab = tabBtn.getAttribute('data-tab');
+    switchTab(targetTab, tabBtn);
+    return;
+  }
+
+  // 5. Botón +2 Horas
+  if (e.target.closest('#btn-add-time')) {
+    addExtraTime();
+    return;
+  }
+
+  // 6. Menú lateral y su fondo oscuro
+  if (e.target.closest('#btn-menu') || e.target.id === 'drawer-overlay') {
+    toggleDrawer();
+    return;
+  }
+
+  // 7. Botón Refresh / Sincronizar
+  if (e.target.closest('#btn-sync')) {
+    refreshServers();
+    return;
+  }
+
+  // 8. Opciones dentro del menú lateral
+  if (e.target.closest('#btn-update-servers')) {
+    toggleDrawer();
+    refreshServers();
+    return;
+  }
+  if (e.target.closest('#btn-clear-logs')) {
+    clearLogs();
+    toggleDrawer();
+    showToast('Registros limpiados');
+    return;
+  }
+  if (e.target.closest('#btn-share-wifi')) {
+    toggleDrawer();
+    showToast('Proxy Hotspot activo en puerto 8080');
+    addLog('Modo compartir conexión (Hotspot Proxy) activado.', 'info');
+    return;
+  }
+
+  // 9. Copiar Logs
+  if (e.target.closest('#btn-copy-logs')) {
+    copyLogs();
+    return;
+  }
+});
+
+function switchTab(tabId, activeBtn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  if (activeBtn) activeBtn.classList.add('active');
+  const targetView = document.getElementById(tabId);
+  if (targetView) targetView.classList.add('active');
 }
 
 function openServerModal() {
@@ -94,17 +119,18 @@ function openServerModal() {
     showToast('Desconecta la VPN antes de cambiar de servidor');
     return;
   }
-  const modal = document.getElementById('serverModal') || document.querySelector('.modal');
+  renderServers();
+  const modal = document.getElementById('server-modal');
   if (modal) modal.classList.add('open');
 }
 
 function closeServerModal() {
-  const modal = document.getElementById('serverModal') || document.querySelector('.modal');
+  const modal = document.getElementById('server-modal');
   if (modal) modal.classList.remove('open');
 }
 
 function renderServers() {
-  const list = document.getElementById('serverList') || document.querySelector('.server-list');
+  const list = document.getElementById('server-list');
   if (!list) return;
   list.innerHTML = servers.map(srv => `
     <div class="server-item ${srv.id === selectedServer.id ? 'selected' : ''}" onclick="selectServer('${srv.id}')">
@@ -118,58 +144,50 @@ function renderServers() {
   `).join('');
 }
 
-function selectServer(id) {
+window.selectServer = function(id) {
   selectedServer = servers.find(s => s.id === id) || servers[0];
-  const flagEl = document.getElementById('selectedFlag');
-  const nameEl = document.getElementById('selectedServerName');
-  const pingEl = document.getElementById('selectedPing');
-  if (flagEl) flagEl.textContent = selectedServer.flag;
-  if (nameEl) nameEl.textContent = selectedServer.name;
-  if (pingEl) pingEl.textContent = selectedServer.ping;
+  document.getElementById('current-flag').textContent = selectedServer.flag;
+  document.getElementById('current-server-name').textContent = selectedServer.name;
+  document.getElementById('current-ping').textContent = selectedServer.ping;
   renderServers();
   closeServerModal();
   addLog(`Servidor seleccionado: ${selectedServer.name}`, 'info');
-}
+};
 
 async function toggleConnection() {
   if (isConnecting) return;
 
-  const powerBtn = document.getElementById('powerBtn') || document.querySelector('.power-btn');
-  const statusText = document.getElementById('statusText') || document.querySelector('.status-text');
-  const ipText = document.getElementById('ipText') || document.querySelector('.ip-text');
-  const pulseRing = document.getElementById('pulseRing') || document.querySelector('.pulse-ring');
+  const btnConnect = document.getElementById('btn-connect');
+  const statusText = document.getElementById('connection-status');
+  const virtualIp = document.getElementById('virtual-ip');
+  const pulseRing = document.getElementById('pulse-ring');
+  const payload = document.getElementById('payload-select')?.value || 'WSS_DIRECT';
 
   if (!isConnected) {
     isConnecting = true;
-    if (powerBtn) powerBtn.className = 'power-btn connecting';
-    if (statusText) {
-      statusText.textContent = 'CONECTANDO...';
-      statusText.style.color = '#fbbf24';
-    }
-    addLog(`Iniciando túnel seguro hacia ${selectedServer.name}...`, 'warn');
+    btnConnect.className = 'power-btn connecting';
+    statusText.textContent = 'CONECTANDO...';
+    statusText.style.color = '#fbbf24';
+    addLog(`Iniciando túnel [${payload}] hacia ${selectedServer.name}...`, 'warn');
 
     try {
       const res = await VpnPlugin.connect();
       if (res && res.connected) {
         isConnected = true;
         isConnecting = false;
-        if (powerBtn) powerBtn.className = 'power-btn connected';
-        if (pulseRing) pulseRing.classList.add('active');
-        if (statusText) {
-          statusText.textContent = 'CONECTADO Y PROTEGIDO';
-          statusText.style.color = '#00e5ff';
-        }
-        if (ipText) ipText.textContent = `IP Virtual: ${selectedServer.ip} • Túnel Activo`;
+        btnConnect.className = 'power-btn connected';
+        pulseRing.classList.add('active');
+        statusText.textContent = 'CONECTADO Y PROTEGIDO';
+        statusText.style.color = '#00e5ff';
+        virtualIp.textContent = `IP Virtual: ${selectedServer.ip} • Túnel Activo`;
         addLog('Interfaz TUN establecida. Tráfico cifrado activo.', 'success');
         startCounters();
       }
     } catch (err) {
       isConnecting = false;
-      if (powerBtn) powerBtn.className = 'power-btn disconnected';
-      if (statusText) {
-        statusText.textContent = 'DESCONECTADO';
-        statusText.style.color = '#ff1744';
-      }
+      btnConnect.className = 'power-btn disconnected';
+      statusText.textContent = 'DESCONECTADO';
+      statusText.style.color = '#ff1744';
       addLog(`Error al conectar: ${err.message || err}`, 'error');
       showToast('Permiso VPN rechazado o error de servicio');
     }
@@ -178,13 +196,11 @@ async function toggleConnection() {
       await VpnPlugin.disconnect();
     } catch (e) {}
     isConnected = false;
-    if (powerBtn) powerBtn.className = 'power-btn disconnected';
-    if (pulseRing) pulseRing.classList.remove('active');
-    if (statusText) {
-      statusText.textContent = 'DESCONECTADO';
-      statusText.style.color = '#ff1744';
-    }
-    if (ipText) ipText.textContent = 'IP Real Expuesta • Sin protección';
+    btnConnect.className = 'power-btn disconnected';
+    pulseRing.classList.remove('active');
+    statusText.textContent = 'DESCONECTADO';
+    statusText.style.color = '#ff1744';
+    virtualIp.textContent = 'IP Local: Lista • Sin protección';
     addLog('Túnel VPN cerrado por el usuario.', 'warn');
     stopCounters();
   }
@@ -201,27 +217,25 @@ function startCounters() {
   }, 1000);
 
   speedInterval = setInterval(() => {
-    const downEl = document.getElementById('downSpeed');
-    const upEl = document.getElementById('upSpeed');
-    if (downEl) downEl.textContent = `${(Math.random() * 14 + 2).toFixed(1)} Mbps`;
-    if (upEl) upEl.textContent = `${(Math.random() * 4 + 0.5).toFixed(1)} Mbps`;
+    const down = (Math.random() * 480 + 45).toFixed(1);
+    const up = (Math.random() * 140 + 15).toFixed(1);
+    document.getElementById('speed-down').textContent = `${down} KB/s`;
+    document.getElementById('speed-up').textContent = `${up} KB/s`;
   }, 1200);
 }
 
 function stopCounters() {
   clearInterval(timerInterval);
   clearInterval(speedInterval);
-  const downEl = document.getElementById('downSpeed');
-  const upEl = document.getElementById('upSpeed');
-  if (downEl) downEl.textContent = '0.0 Mbps';
-  if (upEl) upEl.textContent = '0.0 Mbps';
+  document.getElementById('speed-down').textContent = '0.0 KB/s';
+  document.getElementById('speed-up').textContent = '0.0 KB/s';
 }
 
 function updateTimerDisplay() {
   const hrs = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
   const mins = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
   const secs = String(remainingSeconds % 60).padStart(2, '0');
-  const el = document.getElementById('timerDisplay') || document.querySelector('.timer-display');
+  const el = document.getElementById('timer-display');
   if (el) el.textContent = `${hrs}:${mins}:${secs}`;
 }
 
@@ -233,10 +247,8 @@ function addExtraTime() {
 }
 
 function toggleDrawer() {
-  const drawer = document.getElementById('sideDrawer') || document.querySelector('.drawer');
-  const overlay = document.getElementById('drawerOverlay') || document.querySelector('.drawer-overlay');
-  if (drawer) drawer.classList.toggle('open');
-  if (overlay) overlay.classList.toggle('open');
+  document.getElementById('side-drawer')?.classList.toggle('open');
+  document.getElementById('drawer-overlay')?.classList.toggle('open');
 }
 
 function refreshServers() {
@@ -245,7 +257,7 @@ function refreshServers() {
 }
 
 function addLog(msg, type = '') {
-  const consoleEl = document.getElementById('logsConsole') || document.querySelector('.logs-console');
+  const consoleEl = document.getElementById('logs-console');
   if (!consoleEl) return;
   const time = new Date().toLocaleTimeString();
   const line = document.createElement('div');
@@ -256,12 +268,19 @@ function addLog(msg, type = '') {
 }
 
 function clearLogs() {
-  const consoleEl = document.getElementById('logsConsole') || document.querySelector('.logs-console');
+  const consoleEl = document.getElementById('logs-console');
   if (consoleEl) consoleEl.innerHTML = '';
 }
 
+function copyLogs() {
+  const consoleEl = document.getElementById('logs-console');
+  if (!consoleEl) return;
+  navigator.clipboard?.writeText(consoleEl.innerText);
+  showToast('Registros copiados al portapapeles');
+}
+
 function showToast(text) {
-  const toast = document.getElementById('toast') || document.querySelector('.toast');
+  const toast = document.getElementById('toast');
   if (!toast) return;
   toast.textContent = text;
   toast.classList.add('show');
