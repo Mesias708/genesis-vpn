@@ -540,3 +540,18 @@ body {
   visibility: visible !important;
   pointer-events: auto !important;
 }
+/* Desbloquear toques en el centro de la pantalla */
+.pulse-ring,
+.power-section::before,
+.power-section::after {
+  pointer-events: none !important;
+}
+
+#btn-connect,
+#open-server-modal,
+#btn-add-time {
+  position: relative !important;
+  z-index: 20 !important;
+  pointer-events: auto !important;
+  cursor: pointer;
+}

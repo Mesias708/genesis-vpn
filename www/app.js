@@ -1,4 +1,4 @@
-// 1. Ocultar splash screen pase lo que pase tras 1.5s
+// 1. Ocultar splash screen tras 1.5s pase lo que pase
 setTimeout(() => {
   const splash = document.getElementById('splash-screen');
   if (splash) splash.remove();
@@ -11,11 +11,19 @@ function getVpnPlugin() {
   return null;
 }
 
-// Eliminar splash screen por completo tras 1.5s
-setTimeout(() => {
-  const splash = document.getElementById('splash-screen');
-  if (splash) splash.remove();
-}, 1500);
+const servers = [
+  { id: 'ar1', name: 'Argentina - Buenos Aires 01', flag: '🇦🇷', ping: '38 ms', ip: '190.210.44.12' },
+  { id: 'br1', name: 'Brasil - São Paulo 01', flag: '🇧🇷', ping: '52 ms', ip: '177.54.148.90' },
+  { id: 'us1', name: 'USA - Miami 01', flag: '🇺🇸', ping: '115 ms', ip: '104.21.68.201' },
+  { id: 'cl1', name: 'Chile - Santiago 01', flag: '🇨🇱', ping: '61 ms', ip: '200.73.112.15' }
+];
+
+let selectedServer = servers[0];
+let isConnected = false;
+let isConnecting = false;
+let remainingSeconds = 7200;
+let timerInterval = null;
+let speedInterval = null;
 
 window.addEventListener('DOMContentLoaded', () => {
   renderServers();
@@ -26,53 +34,36 @@ window.addEventListener('DOMContentLoaded', () => {
   if (firstLog) firstLog.textContent = '[Sistema] Cliente Genesis VPN inicializado.';
 });
 
-// Delegación global: captura toques en cualquier botón o ícono interno
 document.addEventListener('click', (e) => {
-  // 1. Botón central de encendido
   if (e.target.closest('#btn-connect')) {
     toggleConnection();
     return;
   }
-
-  // 2. Abrir modal de servidores
   if (e.target.closest('#open-server-modal')) {
     openServerModal();
     return;
   }
-
-  // 3. Cerrar modal de servidores
   if (e.target.closest('#close-server-modal') || e.target.id === 'server-modal') {
     closeServerModal();
     return;
   }
-
-  // 4. Pestañas Conexión / Registros
   const tabBtn = e.target.closest('.tab-btn');
   if (tabBtn) {
-    const targetTab = tabBtn.getAttribute('data-tab');
-    switchTab(targetTab, tabBtn);
+    switchTab(tabBtn.getAttribute('data-tab'), tabBtn);
     return;
   }
-
-  // 5. Botón +2 Horas
   if (e.target.closest('#btn-add-time')) {
     addExtraTime();
     return;
   }
-
-  // 6. Menú lateral y su fondo oscuro
   if (e.target.closest('#btn-menu') || e.target.id === 'drawer-overlay') {
     toggleDrawer();
     return;
   }
-
-  // 7. Botón Refresh / Sincronizar
   if (e.target.closest('#btn-sync')) {
     refreshServers();
     return;
   }
-
-  // 8. Opciones dentro del menú lateral
   if (e.target.closest('#btn-update-servers')) {
     toggleDrawer();
     refreshServers();
@@ -90,8 +81,6 @@ document.addEventListener('click', (e) => {
     addLog('Modo compartir conexión (Hotspot Proxy) activado.', 'info');
     return;
   }
-
-  // 9. Copiar Logs
   if (e.target.closest('#btn-copy-logs')) {
     copyLogs();
     return;
