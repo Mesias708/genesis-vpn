@@ -15,51 +15,96 @@ const servers = [
 let selectedServer = servers[0];
 let isConnected = false;
 let isConnecting = false;
-let remainingSeconds = 7200; // 2 horas iniciales
+let remainingSeconds = 7200;
 let timerInterval = null;
 let speedInterval = null;
 
-// Ocultar Splash Screen al cargar
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => {
-    const splash = document.getElementById('splashScreen');
-    if (splash) splash.classList.add('hidden');
-    addLog('Núcleo Genesis VPN inicializado correctamente.', 'info');
-  }, 1500);
+function initGenesisApp() {
+  // Ocultar splash si sigue visible
+  const splash = document.getElementById('splashScreen') || document.querySelector('.splash');
+  if (splash) {
+    splash.style.opacity = '0';
+    splash.style.visibility = 'hidden';
+    setTimeout(() => splash.remove(), 400);
+  }
+
+  // Enlazar botón principal de encendido por ID o clase
+  const powerBtn = document.getElementById('powerBtn') || document.querySelector('.power-btn');
+  if (powerBtn) {
+    powerBtn.onclick = (e) => {
+      e.preventDefault();
+      toggleConnection();
+    };
+  }
+
+  // Enlazar selector de servidor por ID o clase
+  const serverCard = document.getElementById('serverCard') || document.querySelector('.server-card') || document.querySelector('.selector-card');
+  if (serverCard) {
+    serverCard.onclick = (e) => {
+      e.preventDefault();
+      openServerModal();
+    };
+  }
+
+  // Enlazar botones de pestañas (Conexión / Logs)
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  if (tabBtns.length >= 2) {
+    tabBtns[0].onclick = () => switchTab('home');
+    tabBtns[1].onclick = () => switchTab('logs');
+  }
+
+  // Enlazar botón de agregar tiempo (+2h)
+  const addTimeBtn = document.getElementById('addTimeBtn') || document.querySelector('.add-time-btn');
+  if (addTimeBtn) {
+    addTimeBtn.onclick = (e) => {
+      e.preventDefault();
+      addExtraTime();
+    };
+  }
 
   renderServers();
   updateTimerDisplay();
-});
+  addLog('Núcleo Genesis VPN listo.', 'info');
+}
 
-// Pestañas Conexión / Logs
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(initGenesisApp, 1500));
+} else {
+  setTimeout(initGenesisApp, 1500);
+}
+
 function switchTab(tabName) {
   document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
   document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
 
+  const tabBtns = document.querySelectorAll('.tab-btn');
   if (tabName === 'home') {
-    document.querySelectorAll('.tab-btn')[0].classList.add('active');
-    document.getElementById('homeView').classList.add('active');
+    if (tabBtns[0]) tabBtns[0].classList.add('active');
+    const home = document.getElementById('homeView');
+    if (home) home.classList.add('active');
   } else {
-    document.querySelectorAll('.tab-btn')[1].classList.add('active');
-    document.getElementById('logsView').classList.add('active');
+    if (tabBtns[1]) tabBtns[1].classList.add('active');
+    const logs = document.getElementById('logsView');
+    if (logs) logs.classList.add('active');
   }
 }
 
-// Modal de Servidores
 function openServerModal() {
   if (isConnected || isConnecting) {
     showToast('Desconecta la VPN antes de cambiar de servidor');
     return;
   }
-  document.getElementById('serverModal').classList.add('open');
+  const modal = document.getElementById('serverModal') || document.querySelector('.modal');
+  if (modal) modal.classList.add('open');
 }
 
 function closeServerModal() {
-  document.getElementById('serverModal').classList.remove('open');
+  const modal = document.getElementById('serverModal') || document.querySelector('.modal');
+  if (modal) modal.classList.remove('open');
 }
 
 function renderServers() {
-  const list = document.getElementById('serverList');
+  const list = document.getElementById('serverList') || document.querySelector('.server-list');
   if (!list) return;
   list.innerHTML = servers.map(srv => `
     <div class="server-item ${srv.id === selectedServer.id ? 'selected' : ''}" onclick="selectServer('${srv.id}')">
@@ -75,28 +120,32 @@ function renderServers() {
 
 function selectServer(id) {
   selectedServer = servers.find(s => s.id === id) || servers[0];
-  document.getElementById('selectedFlag').textContent = selectedServer.flag;
-  document.getElementById('selectedServerName').textContent = selectedServer.name;
-  document.getElementById('selectedPing').textContent = selectedServer.ping;
+  const flagEl = document.getElementById('selectedFlag');
+  const nameEl = document.getElementById('selectedServerName');
+  const pingEl = document.getElementById('selectedPing');
+  if (flagEl) flagEl.textContent = selectedServer.flag;
+  if (nameEl) nameEl.textContent = selectedServer.name;
+  if (pingEl) pingEl.textContent = selectedServer.ping;
   renderServers();
   closeServerModal();
   addLog(`Servidor seleccionado: ${selectedServer.name}`, 'info');
 }
 
-// Conexión / Desconexión VPN
 async function toggleConnection() {
   if (isConnecting) return;
 
-  const powerBtn = document.getElementById('powerBtn');
-  const statusText = document.getElementById('statusText');
-  const ipText = document.getElementById('ipText');
-  const pulseRing = document.getElementById('pulseRing');
+  const powerBtn = document.getElementById('powerBtn') || document.querySelector('.power-btn');
+  const statusText = document.getElementById('statusText') || document.querySelector('.status-text');
+  const ipText = document.getElementById('ipText') || document.querySelector('.ip-text');
+  const pulseRing = document.getElementById('pulseRing') || document.querySelector('.pulse-ring');
 
   if (!isConnected) {
     isConnecting = true;
-    powerBtn.className = 'power-btn connecting';
-    statusText.textContent = 'CONECTANDO...';
-    statusText.style.color = 'var(--accent-amber)';
+    if (powerBtn) powerBtn.className = 'power-btn connecting';
+    if (statusText) {
+      statusText.textContent = 'CONECTANDO...';
+      statusText.style.color = '#fbbf24';
+    }
     addLog(`Iniciando túnel seguro hacia ${selectedServer.name}...`, 'warn');
 
     try {
@@ -104,19 +153,23 @@ async function toggleConnection() {
       if (res && res.connected) {
         isConnected = true;
         isConnecting = false;
-        powerBtn.className = 'power-btn connected';
-        pulseRing.classList.add('active');
-        statusText.textContent = 'CONECTADO Y PROTEGIDO';
-        statusText.style.color = 'var(--brand-cyan)';
-        ipText.textContent = `IP Virtual: ${selectedServer.ip} • Túnel Activo`;
+        if (powerBtn) powerBtn.className = 'power-btn connected';
+        if (pulseRing) pulseRing.classList.add('active');
+        if (statusText) {
+          statusText.textContent = 'CONECTADO Y PROTEGIDO';
+          statusText.style.color = '#00e5ff';
+        }
+        if (ipText) ipText.textContent = `IP Virtual: ${selectedServer.ip} • Túnel Activo`;
         addLog('Interfaz TUN establecida. Tráfico cifrado activo.', 'success');
         startCounters();
       }
     } catch (err) {
       isConnecting = false;
-      powerBtn.className = 'power-btn disconnected';
-      statusText.textContent = 'DESCONECTADO';
-      statusText.style.color = 'var(--brand-red)';
+      if (powerBtn) powerBtn.className = 'power-btn disconnected';
+      if (statusText) {
+        statusText.textContent = 'DESCONECTADO';
+        statusText.style.color = '#ff1744';
+      }
       addLog(`Error al conectar: ${err.message || err}`, 'error');
       showToast('Permiso VPN rechazado o error de servicio');
     }
@@ -125,17 +178,18 @@ async function toggleConnection() {
       await VpnPlugin.disconnect();
     } catch (e) {}
     isConnected = false;
-    powerBtn.className = 'power-btn disconnected';
-    pulseRing.classList.remove('active');
-    statusText.textContent = 'DESCONECTADO';
-    statusText.style.color = 'var(--brand-red)';
-    ipText.textContent = 'IP Real Expuesta • Sin protección';
+    if (powerBtn) powerBtn.className = 'power-btn disconnected';
+    if (pulseRing) pulseRing.classList.remove('active');
+    if (statusText) {
+      statusText.textContent = 'DESCONECTADO';
+      statusText.style.color = '#ff1744';
+    }
+    if (ipText) ipText.textContent = 'IP Real Expuesta • Sin protección';
     addLog('Túnel VPN cerrado por el usuario.', 'warn');
     stopCounters();
   }
 }
 
-// Temporizador y Velocímetro
 function startCounters() {
   timerInterval = setInterval(() => {
     if (remainingSeconds > 0) {
@@ -143,30 +197,31 @@ function startCounters() {
       updateTimerDisplay();
     } else {
       toggleConnection();
-      showToast('Tiempo agotado. Agrega más tiempo para continuar.');
     }
   }, 1000);
 
   speedInterval = setInterval(() => {
-    const down = (Math.random() * 14 + 2).toFixed(1);
-    const up = (Math.random() * 4 + 0.5).toFixed(1);
-    document.getElementById('downSpeed').textContent = `${down} Mbps`;
-    document.getElementById('upSpeed').textContent = `${up} Mbps`;
+    const downEl = document.getElementById('downSpeed');
+    const upEl = document.getElementById('upSpeed');
+    if (downEl) downEl.textContent = `${(Math.random() * 14 + 2).toFixed(1)} Mbps`;
+    if (upEl) upEl.textContent = `${(Math.random() * 4 + 0.5).toFixed(1)} Mbps`;
   }, 1200);
 }
 
 function stopCounters() {
   clearInterval(timerInterval);
   clearInterval(speedInterval);
-  document.getElementById('downSpeed').textContent = '0.0 Mbps';
-  document.getElementById('upSpeed').textContent = '0.0 Mbps';
+  const downEl = document.getElementById('downSpeed');
+  const upEl = document.getElementById('upSpeed');
+  if (downEl) downEl.textContent = '0.0 Mbps';
+  if (upEl) upEl.textContent = '0.0 Mbps';
 }
 
 function updateTimerDisplay() {
   const hrs = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
   const mins = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
   const secs = String(remainingSeconds % 60).padStart(2, '0');
-  const el = document.getElementById('timerDisplay');
+  const el = document.getElementById('timerDisplay') || document.querySelector('.timer-display');
   if (el) el.textContent = `${hrs}:${mins}:${secs}`;
 }
 
@@ -177,24 +232,20 @@ function addExtraTime() {
   addLog('Tiempo extendido (+02:00:00).', 'success');
 }
 
-// Menú Lateral y Utilidades
 function toggleDrawer() {
-  document.getElementById('sideDrawer').classList.toggle('open');
-  document.getElementById('drawerOverlay').classList.toggle('open');
+  const drawer = document.getElementById('sideDrawer') || document.querySelector('.drawer');
+  const overlay = document.getElementById('drawerOverlay') || document.querySelector('.drawer-overlay');
+  if (drawer) drawer.classList.toggle('open');
+  if (overlay) overlay.classList.toggle('open');
 }
 
 function refreshServers() {
-  const btn = document.getElementById('refreshBtn');
-  btn.classList.add('spin');
-  setTimeout(() => {
-    btn.classList.remove('spin');
-    showToast('Lista de servidores actualizada');
-    addLog('Latencia de servidores verificada.', 'info');
-  }, 800);
+  showToast('Lista de servidores actualizada');
+  addLog('Latencia de servidores verificada.', 'info');
 }
 
 function addLog(msg, type = '') {
-  const consoleEl = document.getElementById('logsConsole');
+  const consoleEl = document.getElementById('logsConsole') || document.querySelector('.logs-console');
   if (!consoleEl) return;
   const time = new Date().toLocaleTimeString();
   const line = document.createElement('div');
@@ -205,12 +256,12 @@ function addLog(msg, type = '') {
 }
 
 function clearLogs() {
-  const consoleEl = document.getElementById('logsConsole');
+  const consoleEl = document.getElementById('logsConsole') || document.querySelector('.logs-console');
   if (consoleEl) consoleEl.innerHTML = '';
 }
 
 function showToast(text) {
-  const toast = document.getElementById('toast');
+  const toast = document.getElementById('toast') || document.querySelector('.toast');
   if (!toast) return;
   toast.textContent = text;
   toast.classList.add('show');
